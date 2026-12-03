@@ -55,7 +55,7 @@ interface ColumnContext {
     productUrlIndividual?: boolean;
     /** 신청자(user_id)별 제출 리뷰 */
     reviewsByUser?: Map<string, ManagedReview>;
-    onOpenReviewDetail?: (review: ManagedReview) => void;
+    onOpenReviewDetail?: (review: ManagedReview, app: Application) => void;
 }
 
 function getDaysLeft(date: string) {
@@ -443,7 +443,7 @@ export function createApplicationColumns(context: ColumnContext): ColumnDef<Appl
                             <StatusBadge domain="REVIEW" status={review.status} />
                             <span className="text-xs text-gray-500">{new Date(review.created_at).toLocaleDateString('ko-KR')} 제출</span>
                             {context.onOpenReviewDetail && (
-                                <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => context.onOpenReviewDetail?.(review)}>
+                                <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => context.onOpenReviewDetail?.(review, app)}>
                                     상세 보기
                                 </Button>
                             )}

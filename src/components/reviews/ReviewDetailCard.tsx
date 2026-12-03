@@ -9,6 +9,7 @@ import { Copy, CreditCard, ExternalLink, Eye, EyeOff, ShieldCheck } from 'lucide
 
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
+import { AssignedPurchaseLinkInfo, type AssignedPurchaseLinkData } from '@/components/campaign/AssignedPurchaseLinkInfo';
 import { cn } from '@/lib/utils';
 import type { ManagedReview, ReviewEmailNotification } from '@/types/reviewManagement';
 
@@ -24,9 +25,11 @@ interface ReviewDetailCardProps {
   onStatusChanged?: (review: ManagedReview, status: string) => void | Promise<void>;
   /** 모달 안에서는 테두리 없이 표시 */
   bare?: boolean;
+  /** 신청자 표에서 열 때 해당 신청의 배정 옵션·구매링크 (없으면 구매 정보 숨김) */
+  assignment?: AssignedPurchaseLinkData | null;
 }
 
-export function ReviewDetailCard({ review, onStatusChanged, bare = false }: ReviewDetailCardProps) {
+export function ReviewDetailCard({ review, onStatusChanged, bare = false, assignment }: ReviewDetailCardProps) {
   const [changingStatus, setChangingStatus] = useState<string | null>(null);
   const hasReviewUrl = /^https?:\/\//i.test(review.post_url);
 
@@ -71,6 +74,7 @@ export function ReviewDetailCard({ review, onStatusChanged, bare = false }: Revi
       )}
     >
       <div className="flex flex-col gap-5">
+        <AssignedPurchaseLinkInfo data={assignment} title="구매 정보 (배정 옵션·링크)" showDates className="text-sm" />
         <div className="flex flex-col justify-between gap-3 md:flex-row md:items-start">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-gray-500">

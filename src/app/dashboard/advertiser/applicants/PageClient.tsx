@@ -14,6 +14,7 @@ import { sendShippingStartedAlimtalk } from '@/lib/alimtalk';
 import { ExternalLink, Users } from 'lucide-react';
 import { extractOptionCandidates, normalizeOptionLabel } from '@/lib/purchaseLink';
 import { getSelectionLinkAssignments, SelectionPurchaseLinkFields, type SelectionLinkDraft } from '@/components/campaign/SelectionPurchaseLinkFields';
+import { AssignedPurchaseLinkInfo } from '@/components/campaign/AssignedPurchaseLinkInfo';
 import { isCampaignAutoExtendEnabled } from '@/lib/campaignUtils';
 import { postApplicationProgress } from '@/lib/applicationProgress';
 
@@ -800,15 +801,7 @@ export default function AdvertiserApplicantsPage() {
                             {selectionTarget.user.nickname}님의 신청 옵션을 확인하세요.
                         </p>
                         {selectionMode === 'REASSIGN' && selectionTarget.assigned_purchase_link_url && (
-                            <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
-                                <p className="font-semibold text-gray-700">
-                                    현재 배정 링크{selectionTarget.assigned_purchase_link_id ? ` #${selectionTarget.assigned_purchase_link_id}` : ''}
-                                    {selectionTarget.assigned_option_label ? ` · ${selectionTarget.assigned_option_label}` : ''}
-                                </p>
-                                <a href={selectionTarget.assigned_purchase_link_url} target="_blank" rel="noopener noreferrer" className="mt-0.5 block break-all text-blue-600 underline">
-                                    {selectionTarget.assigned_purchase_link_url}
-                                </a>
-                            </div>
+                            <AssignedPurchaseLinkInfo data={selectionTarget} title="현재 배정 링크" className="mb-4" />
                         )}
 
                         <div className="space-y-4">

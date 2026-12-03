@@ -19,6 +19,7 @@ import * as XLSX from 'xlsx';
 import { sendShippingStartedAlimtalk } from '@/lib/alimtalk';
 import { extractOptionCandidates, normalizeOptionLabel } from '@/lib/purchaseLink';
 import { getSelectionLinkAssignments, SelectionPurchaseLinkFields, type SelectionLinkDraft } from '@/components/campaign/SelectionPurchaseLinkFields';
+import { AssignedPurchaseLinkInfo } from '@/components/campaign/AssignedPurchaseLinkInfo';
 
 import { RATING_TAGS, SatisfactionLevel } from '@/types/review';
 import { getApplicationManagementStatus, isSelectedApplication, SELECTION_EMAIL_HOLD_REASONS, type SelectionEmailHold } from '@/lib/selectionEmailHold';
@@ -66,6 +67,9 @@ export default function ApplicationsTableClient({
     const [applications, setApplications] = useState<Application[]>(initialApplications);
     const [reviews, setReviews] = useState<ManagedReview[]>(initialReviews);
     const [reviewDetail, setReviewDetail] = useState<ManagedReview | null>(null);
+    // 리뷰 상세를 연 신청 건 id (배정 링크는 최신 신청 목록에서 찾아 재할당 결과도 반영)
+    const [reviewDetailAppId, setReviewDetailAppId] = useState<number | null>(null);
+    const reviewDetailApp = reviewDetailAppId === null ? null : applications.find((item) => item.id === reviewDetailAppId) ?? null;
     // 신청자별 최신 리뷰 (getManagedReviewsForActor는 최신순 정렬)
     const reviewsByUser = useMemo(() => {
         const map = new Map<string, ManagedReview>();
@@ -833,7 +837,10 @@ export default function ApplicationsTableClient({
         campaignType: campaignType,
         productUrlIndividual,
         reviewsByUser,
-        onOpenReviewDetail: setReviewDetail,
+        onOpenReviewDetail: (review, app) => {
+            setReviewDetail(review);
+            setReviewDetailAppId(app.id);
+        },
     }), [influencerStats, reviewedInfluencerIds, applications, campaignType, productUrlIndividual, holdsByApplication, canResolveEmailHolds, reviewsByUser, kakaoByApplication]);
 
     // 필터별 개수
@@ -899,7 +906,7 @@ export default function ApplicationsTableClient({
             />
 
             {/* 리뷰 상세 (리뷰 관리 화면과 같은 공통 카드) */}
-            <Dialog open={Boolean(reviewDetail)} onOpenChange={(open) => { if (!open) setReviewDetail(null); }}>
+            <Dialog open={Boolean(reviewDetail)} onOpenChange={(open) => { if (!open) { setReviewDetail(null); setReviewDetailAppId(null); } }}>
                 <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>리뷰 상세</DialogTitle>
@@ -909,6 +916,7 @@ export default function ApplicationsTableClient({
                         <ReviewDetailCard
                             bare
                             review={reviewDetail}
+                            assignment={reviewDetailApp}
                             onStatusChanged={(changed, status) => {
                                 const updated = { ...changed, status };
                                 setReviews((current) => current.map((item) => (item.id === changed.id ? updated : item)));
@@ -1039,15 +1047,7 @@ export default function ApplicationsTableClient({
                             {selectionTarget.user?.nickname || '인플루언서'}님의 신청 옵션을 확인하세요.
                         </p>
                         {selectionMode === 'REASSIGN' && selectionTarget.assigned_purchase_link_url && (
-                            <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
-                                <p className="font-semibold text-gray-700">
-                                    현재 배정 링크{selectionTarget.assigned_purchase_link_id ? ` #${selectionTarget.assigned_purchase_link_id}` : ''}
-                                    {selectionTarget.assigned_option_label ? ` · ${selectionTarget.assigned_option_label}` : ''}
-                                </p>
-                                <a href={selectionTarget.assigned_purchase_link_url} target="_blank" rel="noopener noreferrer" className="mt-0.5 block break-all text-blue-600 underline">
-                                    {selectionTarget.assigned_purchase_link_url}
-                                </a>
-                            </div>
+                            <AssignedPurchaseLinkInfo data={selectionTarget} title="현재 배정 링크" className="mb-4" />
                         )}
 
                         <div className="space-y-4">
