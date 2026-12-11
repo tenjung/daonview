@@ -533,27 +533,29 @@ export function createApplicationColumns(context: ColumnContext): ColumnDef<Appl
                                         링크
                                     </Button>
                                 )}
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => context.onCancel(app.id, user?.nickname || '인플루언서')}
-                                    className="border-orange-500 text-orange-600 hover:bg-orange-50 whitespace-nowrap h-7 px-2 text-2xs"
-                                >
-                                    <X size={12} className="mr-1" /> 취소
-                                </Button>
-                                {context.canSendKakao && context.onOpenSelectionPreview && (
-                                    <AdminListActionMenu
-                                        label="기타 동작"
-                                        buttonText="⋯"
-                                        widthClass="w-44"
-                                        items={[{
+                                {/* 선정 취소는 잘못 누르지 않도록 표 버튼이 아니라 [⋯] 메뉴 맨 아래 위험 항목으로 둔다(관리자·광고주 공통). */}
+                                <AdminListActionMenu
+                                    label="기타 동작"
+                                    buttonText="⋯"
+                                    widthClass="w-44"
+                                    items={[
+                                        ...(context.canSendKakao && context.onOpenSelectionPreview ? [{
                                             key: "selection-kakao",
                                             label: "카톡 선정 안내",
                                             icon: <MessageCircle size={14} />,
                                             onSelect: () => context.onOpenSelectionPreview?.(app, 'KAKAO'),
-                                        }]}
-                                    />
-                                )}
+                                        }] : []),
+                                        {
+                                            key: "cancel-selection",
+                                            label: "선정 취소",
+                                            icon: <X size={14} />,
+                                            variant: "destructive" as const,
+                                            separatorBefore: Boolean(context.canSendKakao && context.onOpenSelectionPreview),
+                                            onSelect: () => context.onCancel(app.id, user?.nickname || '인플루언서'),
+                                        },
+                                    ]}
+                                />
+
                             </div>
                         ) : (
                             isReviewed ? (
