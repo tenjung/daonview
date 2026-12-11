@@ -83,11 +83,17 @@ export default function ApplicationsTableClient({
     const [holdTarget, setHoldTarget] = useState<SelectionEmailHold | null>(null);
     const [holdResolutionReason, setHoldResolutionReason] = useState('');
     const [isResolvingHold, setIsResolvingHold] = useState(false);
-    const holdsByApplication = useMemo(() => new Map(emailHolds.map(hold => [hold.applicationId, hold])), [emailHolds]);
     useEffect(() => { setEmailHolds(initialEmailHolds); }, [initialEmailHolds]);
     const [kakaoDeliveries, setKakaoDeliveries] = useState(initialKakaoDeliveries);
     useEffect(() => { setKakaoDeliveries(initialKakaoDeliveries); }, [initialKakaoDeliveries]);
     const kakaoByApplication = useMemo(() => new Map(kakaoDeliveries.map(item => [item.applicationId, item])), [kakaoDeliveries]);
+    // 보류 생성 전에 보낸 카톡은 보류에 연결되지 않으므로(hold_id 없음) 신청 단위 최신 기록으로 채운다.
+    // 이렇게 해야 이미 보낸 신청에 [카톡 발송]이 다시 뜨지 않고, 보류 해제 사유도 자동으로 채워진다.
+    const holdsByApplication = useMemo(() => new Map(emailHolds.map(hold => {
+        const appKakao = kakaoByApplication.get(hold.applicationId);
+        const kakao = hold.kakao ?? (appKakao ? { status: appKakao.status, at: appKakao.at } : null);
+        return [hold.applicationId, kakao === hold.kakao ? hold : { ...hold, kakao }];
+    })), [emailHolds, kakaoByApplication]);
     const refreshEmailHolds = useCallback(async () => {
         try {
             const response = await fetch(`/api/campaigns/${campaignId}/email-holds`, { cache: 'no-store' });
