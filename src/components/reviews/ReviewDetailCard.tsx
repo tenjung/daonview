@@ -19,6 +19,37 @@ const STATUS_CHANGE_MESSAGES: Record<string, string> = {
   HIDDEN: '리뷰를 숨겼습니다.',
 };
 
+async function copyText(text: string, successMessage: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(successMessage);
+  } catch {
+    toast.error('복사에 실패했습니다.');
+  }
+}
+
+/** 페이백 계좌 한 줄: 라벨 · 값 · (값이 있으면) 복사 버튼 */
+function CopyField({ label, value, copyValue, mono = false }: { label: string; value: string | null | undefined; copyValue?: string; mono?: boolean }) {
+  return (
+    <div className="flex min-h-8 items-center gap-3">
+      <dt className="w-16 shrink-0 text-amber-700">{label}</dt>
+      <dd className={cn('min-w-0 flex-1 break-all font-semibold text-gray-900', mono && 'font-mono')}>{value || '미등록'}</dd>
+      {copyValue !== undefined && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => copyText(copyValue, `${label}를 복사했습니다.`)}
+          disabled={!value}
+          className="h-7 shrink-0 border-amber-300 bg-white px-2 text-xs text-amber-900"
+        >
+          <Copy className="mr-1 h-3.5 w-3.5" />복사
+        </Button>
+      )}
+    </div>
+  );
+}
+
 interface ReviewDetailCardProps {
   review: ManagedReview;
   /** 상태 변경 성공 후 호출 (목록 새로고침·표 상태 갱신용) */
@@ -60,10 +91,9 @@ export function ReviewDetailCard({ review, onStatusChanged, bare = false, assign
     }
   };
 
-  const copyAccount = async () => {
+  const copyAccount = () => {
     if (!review.account_number) return;
-    await navigator.clipboard.writeText([review.bank_name, review.account_holder, review.account_number].filter(Boolean).join(' / '));
-    toast.success('정산 계좌정보를 복사했습니다.');
+    void copyText([review.bank_name, review.account_holder, review.account_number].filter(Boolean).join(' / '), '정산 계좌정보 전체를 복사했습니다.');
   };
 
   return (
@@ -94,31 +124,31 @@ export function ReviewDetailCard({ review, onStatusChanged, bare = false, assign
         </div>
 
         {review.is_purchase_experience && (
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
-            <div>
+          <div className="flex flex-col gap-4 md:flex-row md:items-start">
+            <div className="shrink-0">
               <p className="mb-2 text-sm font-bold text-gray-800">구매평 증빙</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex gap-3">
                 {review.proof_urls.slice(0, 2).map((url, index) => (
-                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="group overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
-                    <div className="relative aspect-[4/3] w-full">
-                      <Image src={url} alt={index === 0 ? '구매금액 증빙' : '구매평 증빙'} fill unoptimized sizes="(max-width: 640px) 100vw, 40vw" className="object-cover transition-transform group-hover:scale-[1.02]" />
+                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="group w-[140px] overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                    <div className="relative aspect-[3/4] w-full">
+                      <Image src={url} alt={index === 0 ? '구매금액 증빙' : '구매평 증빙'} fill unoptimized sizes="140px" className="object-cover transition-transform group-hover:scale-[1.02]" />
                     </div>
-                    <span className="block px-3 py-2 text-xs font-bold text-gray-700">{index === 0 ? '1. 구매금액 스샷' : '2. 구매평 스샷'}</span>
+                    <span className="block px-2 py-1.5 text-xs font-bold text-gray-700">{index === 0 ? '1. 구매금액 스샷' : '2. 구매평 스샷'}</span>
                   </a>
                 ))}
                 {review.proof_urls.length === 0 && <p className="text-sm text-rose-600">등록된 증빙을 찾을 수 없습니다.</p>}
               </div>
             </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <div className="min-w-0 flex-1 rounded-2xl border border-amber-200 bg-amber-50 p-4 md:mt-7">
               <div className="mb-3 flex items-center gap-2 font-bold text-amber-950"><CreditCard className="h-4 w-4" />페이백 계좌</div>
-              <dl className="grid grid-cols-[64px_1fr] gap-x-3 gap-y-2 text-sm">
-                <dt className="text-amber-700">은행</dt><dd className="font-semibold text-gray-900">{review.bank_name || '미등록'}</dd>
-                <dt className="text-amber-700">예금주</dt><dd className="font-semibold text-gray-900">{review.account_holder || '미등록'}</dd>
-                <dt className="text-amber-700">계좌번호</dt><dd className="break-all font-mono font-semibold text-gray-900">{review.account_number || '미등록'}</dd>
+              <dl className="flex flex-col gap-1.5 text-sm">
+                <CopyField label="은행" value={review.bank_name} />
+                <CopyField label="예금주" value={review.account_holder} copyValue={review.account_holder ?? ''} />
+                <CopyField label="계좌번호" value={review.account_number} copyValue={(review.account_number ?? '').replace(/\D/g, '')} mono />
               </dl>
-              <div className="mt-4 flex gap-2">
-                <Button type="button" size="sm" variant="outline" onClick={copyAccount} disabled={!review.account_number} className="border-amber-300 bg-white text-amber-900"><Copy className="mr-1 h-4 w-4" />복사</Button>
-              </div>
+              <Button type="button" variant="outline" onClick={copyAccount} disabled={!review.account_number} className="mt-4 w-full border-amber-300 bg-white text-amber-900">
+                <Copy className="mr-1 h-4 w-4" />전체 복사
+              </Button>
             </div>
           </div>
         )}
