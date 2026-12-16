@@ -65,12 +65,18 @@
 | `src/constants/campaign.ts` | 캠페인 상태 라벨, 활성 상태 목록 |
 | `src/constants/navigation.ts` | 역할별 사이드바 메뉴 (`*_NAV`) |
 | `src/constants/role.ts` | 역할 라벨·대시보드 경로 |
+| `src/constants/banks.ts` | 정산(페이백) 계좌 은행 목록 `BANK_GROUPS`(시중·인터넷/지역/기타 금융기관)·표시 색, `findBank`·`isValidBankName`. DB `profiles.bank_name`에는 목록의 `name`만 저장 |
 
 ### 3-4-1. 리뷰 공통 (`src/components/reviews/`)
 | 컴포넌트 | 용도 | 사용 규칙 |
 |---|---|---|
 | `ReviewDetailCard` | 리뷰 상세(작성자·링크·상태·구매평 증빙·페이백 계좌·승인/거절/숨김) | 리뷰 관리 화면 목록과 신청자 표 리뷰 상세 모달이 함께 사용. 리뷰 표시·상태 변경은 여기만 수정. 관리자·광고주 전용이라 페이백 계좌번호는 입금 편의를 위해 항상 전체 표시. 신청자 표에서 열 때는 `assignment`(신청 건)를 넘겨 상단에 배정 옵션·구매링크를 표시 |
 | `AssignedPurchaseLinkInfo` (`components/campaign/`) | 배정 옵션·링크 번호·구매링크 URL(여러 링크 배정 포함)·배정일 표시, 링크 복사 | 리뷰 상세 모달 "구매 정보"와 관리자·광고주 구매링크 재할당 창 "현재 배정 링크"가 함께 사용. 배정 링크 표시를 화면마다 따로 만들지 않는다 |
+
+### 3-4-2. 정산 계좌 공통 (`src/components/payout/`)
+| 컴포넌트 | 용도 | 사용 규칙 |
+|---|---|---|
+| `BankSelect` | 정산 계좌 은행 그룹형 드롭다운(`BANK_GROUPS` 사용). 목록에 없는 기존 값은 "다시 선택" 안내로 표시 | 은행명 직접 입력칸을 만들지 않는다. 리뷰 제출 모달 사용. 프로필 수정 화면은 같은 `BANK_OPTIONS`로 버튼 목록 표시. 서버(`/api/reviews/submit`)도 `isValidBankName`으로 확인 |
 
 ### 3-5. 데이터 저장 공통 (`src/lib/`)
 | 함수 | 용도 |

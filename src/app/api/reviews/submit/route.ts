@@ -7,6 +7,7 @@ import { sendAdminPurchaseReviewEmail } from '@/lib/email';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { isOwnReviewProofPath } from '@/lib/reviews/proofStorage';
+import { isValidBankName } from '@/constants/banks';
 
 interface SubmitReviewBody {
   applicationId?: number;
@@ -149,6 +150,9 @@ export async function POST(request: NextRequest) {
   const accountNumber = cleanText(body.accountNumber, 100);
   if (isPurchaseExperience && (!bankName || !accountHolder || !accountNumber)) {
     return NextResponse.json({ error: '페이백을 받을 정산 계좌를 모두 입력해 주세요.' }, { status: 400 });
+  }
+  if (isPurchaseExperience && !isValidBankName(bankName)) {
+    return NextResponse.json({ error: '은행을 목록에서 선택해 주세요.' }, { status: 400 });
   }
 
   const previousPayout = {

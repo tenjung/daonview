@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { BankSelect } from '@/components/payout/BankSelect';
+import { isValidBankName } from '@/constants/banks';
 import { X, Upload, Loader2, Camera, Link as LinkIcon } from 'lucide-react';
 import { isNaverBlogPostUrl, type CampaignReviewMode } from '@/lib/campaignPurchase';
 import { REVIEW_PROOF_BUCKET, getReviewProofPathPrefix } from '@/lib/reviews/proofStorage';
@@ -194,6 +196,10 @@ export default function ReviewSubmitModal({
             }
             if (!bankName.trim() || !accountHolder.trim() || !accountNumber.trim()) {
                 toast.error('리워드 정산을 위해 계좌정보(은행/예금주/계좌번호)를 입력해주세요.');
+                return;
+            }
+            if (!isValidBankName(bankName)) {
+                toast.error('은행을 목록에서 선택해주세요.');
                 return;
             }
         }
@@ -423,11 +429,10 @@ export default function ReviewSubmitModal({
                             <p className="rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-xs font-bold leading-relaxed text-amber-800">
                                 구매금액과 구매평 증빙이 정상 확인되면 1~2영업일 내 아래 계좌로 페이백됩니다.
                             </p>
-                            <Input
-                                placeholder="은행명 (예: 카카오뱅크)"
+                            <BankSelect
                                 value={bankName}
-                                onChange={(e) => setBankName(e.target.value)}
-                                className="h-11 rounded-xl bg-white border-amber-200"
+                                onChange={setBankName}
+                                className="border-amber-200"
                             />
                             <Input
                                 placeholder="예금주"

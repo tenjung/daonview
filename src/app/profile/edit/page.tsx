@@ -25,6 +25,7 @@ import {
     resolveProfileModeFromPlatforms,
 } from '@/constants/profilePlatforms';
 import { formatDaumAddress, type DaumAddressData } from '@/lib/address';
+import { BANK_OPTIONS, findBank, isValidBankName } from '@/constants/banks';
 
 const REGIONS = [
     { id: 'seoul', name: '서울', emoji: '🏙️' },
@@ -62,28 +63,6 @@ const CATEGORIES = [
 type TabType = 'basic' | 'interests' | 'payout';
 
 type ProfileUpdatePayload = Partial<Record<keyof Profile, string | string[] | null>>;
-
-const BANK_LIST = [
-    { name: '카카오뱅크', color: 'bg-[#FEE500]', text: 'text-[#3c1e1e]' },
-    { name: '토스뱅크', color: 'bg-[#0050FF]', text: 'text-white' },
-    { name: '국민은행', color: 'bg-[#ffbc00]', text: 'text-black' },
-    { name: '신한은행', color: 'bg-[#003e94]', text: 'text-white' },
-    { name: '우리은행', color: 'bg-[#0067ac]', text: 'text-white' },
-    { name: '하나은행', color: 'bg-[#008485]', text: 'text-white' },
-    { name: 'NH농협은행', color: 'bg-[#00a35c]', text: 'text-white' },
-    { name: '기업은행', color: 'bg-[#0050a1]', text: 'text-white' },
-    { name: '케이뱅크', color: 'bg-[#000000]', text: 'text-white' },
-    { name: '우체국', color: 'bg-[#ed1c24]', text: 'text-white' },
-    { name: 'SC제일은행', color: 'bg-[#004a99]', text: 'text-white' },
-    { name: '부산은행', color: 'bg-[#ed1c24]', text: 'text-white' },
-    { name: '대구은행', color: 'bg-[#00a0e9]', text: 'text-white' },
-    { name: '경남은행', color: 'bg-[#ed1c24]', text: 'text-white' },
-    { name: '광주은행', color: 'bg-[#0056a4]', text: 'text-white' },
-    { name: '전북은행', color: 'bg-[#0056a4]', text: 'text-white' },
-    { name: '제주은행', color: 'bg-[#0056a4]', text: 'text-white' },
-    { name: '한국씨티은행', color: 'bg-[#004a99]', text: 'text-white' },
-    { name: '외한은행', color: 'bg-[#008485]', text: 'text-white' },
-];
 
 function ProfileEditContent() {
     const router = useRouter();
@@ -349,6 +328,13 @@ function ProfileEditContent() {
                 return;
             }
 
+            // 은행을 새로 고른 경우만 확인한다(기존 값만 있는 사용자는 다른 정보 저장을 막지 않음).
+            if (formData.bank_name && formData.bank_name !== (profile?.bank_name || '') && !isValidBankName(formData.bank_name)) {
+                toast.error('정산 은행을 목록에서 다시 선택해주세요.');
+                setSaving(false);
+                return;
+            }
+
             const updateData: ProfileUpdatePayload = {
                 nickname: formData.nickname,
                 name: formData.name,
@@ -556,7 +542,7 @@ function ProfileEditContent() {
         setSelectedCategories(prev => prev.includes(id) ? prev.filter(c => c !== id) : prev.length < 3 ? [...prev, id] : prev);
     };
 
-    const selectedBank = BANK_LIST.find(b => b.name === formData.bank_name);
+    const selectedBank = findBank(formData.bank_name);
 
     const handleOpenWithdrawalRequest = async () => {
         if (withdrawing || useAuthStore.getState().isSigningOut) return;
@@ -1350,7 +1336,7 @@ function ProfileEditContent() {
                                                         은행 선택
                                                     </Label>
                                                     <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-7 gap-2">
-                                                        {BANK_LIST.map(bank => (
+                                                        {BANK_OPTIONS.map(bank => (
                                                             <button
                                                                 key={bank.name}
                                                                 type="button"
